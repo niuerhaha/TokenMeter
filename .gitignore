@@ -1,0 +1,9 @@
+*.exe
+*.stats
+*.jsonl
+*.zstd
+*.log
+*.pyc
+__pycache__/
+.env*
+.vs/
