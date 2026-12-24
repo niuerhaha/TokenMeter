@@ -5,6 +5,8 @@ with tempfile.TemporaryDirectory() as temp:
         target=root/name
         target.parent.mkdir(parents=True,exist_ok=True)
         target.write_text(json.dumps(data),encoding='utf8')
+    (root/'.tokenmeter').mkdir()
+    (root/'.tokenmeter/sources-v1.txt').write_text("TokenMeter-v1\nDeepSeek Harness\nWorkBuddy\nGemini CLI\nOpenClaw\nCline\nRoo Code\nOpenAI Compatible\n")
     ts=1797419433357
     write('.workbuddy/projects/demo.jsonl',dict(id='b', timestamp=ts,message=dict(usage=dict(input_tokens=9,output_tokens=1,cache_read_input_tokens=2))))
     write('.openclaw/agents/a/sessions/demo.jsonl',dict(id='c',timestamp=ts,message=dict(role='assistant',usage=dict(input=6,cacheRead=2,output=2))))

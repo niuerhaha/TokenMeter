@@ -1,5 +1,13 @@
 # TokenMeter
 
+**niuerhaha/TokenMeter** 是独立的 Windows 社区项目，与各模型和 Agent 厂商无隶属关系。项目由个人非商业维护，代码仍采用 MIT 许可证。参阅 [隐私说明](PRIVACY.md) 和 [免责声明](DISCLAIMER.md)。
+
+## 初次使用
+
+所有来源默认关闭。点击右上角菜单中的“数据来源与隐私”，只选择有权读取的目录对应的来源并保存。首次开启会包含现有历史记录。当前版本已移除 Antigravity 内部数据库读取器。如有获授权的统计数据，可使用自定义事件格式。
+
+顶部黄色卡片显示所有已选来源的累计用量，紫色卡片仅显示本地今日用量。默认从现存日志重建。可勾选“保留累计用量”跨重启保留已计入的数据。关闭保留或移除来源并保存会清除对应的历史累计。明细和今日统计仍只使用现存日志。
+
 Windows x64 桌面用量小组件，基于 WPF 和 .NET Framework 4.8。每 10 秒检查本机文件的修改时间。无需密钥，无后台服务。拖动卡片移动，右键置顶，点击底部查看全部记录，按日期、Agent 或模型搜索。悬停额度数字查看快照和重置时间。
 
 ## 构建和测试
@@ -16,7 +24,7 @@ Windows x64 桌面用量小组件，基于 WPF 和 .NET Framework 4.8。每 10 �
 ## 数据来源与口径
 - Codex 读取 ~/.codex/sessions 和 archived_sessions 下的 rollout-*.jsonl。按会话累计计数差分，跳过无变化事件。模型取自 turn_context。第一条按从零开始处理，截断日志、分叉会话、计数重置及合并事件都可能影响准确性。一条更新可能包含多个请求。仅显示最近一次 codex 限额快照，按使用百分比计算剩余量，过期后等待下次更新。多账户未隔离。
 - Claude Code 读取 ~/.claude/projects 下的 JSONL assistant 消息。输入包含缓存读取和写入，按消息 ID 保留最新记录。无 ID 时无法去重。未提供配额。
-- 今日按电脑当地日期统计。本机累计和明细从现存日志重建。删除日志后对应记录消失。应用在本机读取日志，可能在内存中解析含有对话的行，不上传数据。只接入可信本地文件。
+- 今日按电脑当地日期统计。本机累计和明细从现存日志重建。删除日志后对应明细消失。应用在本机读取日志，可能在内存中解析含有对话的行，不上传数据。只接入可信本地文件。
 - 已用 Codex、Claude Code、WorkBuddy 和 DeepSeek Harness 的实际日志验证读取功能。大量日志可能拖慢界面。格式变动可能导致漏计。统计仅供参考。
 
 ## 其他模型和 Agent
@@ -34,17 +42,8 @@ DeepSeek API 接入方式：在 Python 程序中 from emit import record_deepsee
 
 扩展读取器 readers.py 内嵌在 EXE 中。需要 Windows 注册表登记的 Python 3（本机验证 3.10），压缩日志还需在该解释器安装 zstandard。核心 Codex、Claude Code 和 .tokenmeter/events 不依赖 Python。扩展读取器以隔离模式启动，只解析本地文件，无网络请求。运行 python test_readers.py 验证模拟样本和追加刷新。绿色状态点变橙色时请检查依赖与日志格式。
 
-- DeepSeek Harness 自动读取 ~/.dsh/sessions 下的 session*.jsonl.zstd 和 session*.jsonl。搜索 DSH 或 DeepSeek Harness。使用头部模型、消息序号、总量减输出得到含缓存的输入，仅在消息没有 usage 时回退到流中最后一次 usage。使用本机历史文件验证。
-- WorkBuddy 自动读取 ~/.workbuddy/projects，按消息 ID 去重，采用已含缓存的输入字段。使用本机历史文件验证。
+- DeepSeek Harness 启用后读取 ~/.dsh/sessions 下的 session*.jsonl.zstd 和 session*.jsonl。搜索 DSH 或 DeepSeek Harness。使用头部模型、消息序号、总量减输出得到含缓存的输入，仅在消息没有 usage 时回退到流中最后一次 usage。使用本机历史文件验证。
+- WorkBuddy 启用后读取 ~/.workbuddy/projects，按消息 ID 去重，采用已含缓存的输入字段。使用本机历史文件验证。
 - 以下仅用模拟样本测试，版本和供应商可能影响字段含义。Gemini CLI 读取 ~/.gemini/tmp 下的 session-*.json，输出按总量减输入估算。OpenClaw 读取 ~/.openclaw/agents 下含 assistant 用量的 JSONL。Cline 和 Roo Code 读取 VS Code 默认 globalStorage 对应扩展 tasks 下的 ui_messages.json，Cline 另支持 ~/.cline/data/tasks。缓存按独立字段累加，模型缺失显示问号。
 - 通用 OpenAI 兼容格式读取 ~/.tokenmeter/responses/*.jsonl，每行需要 id、model、created（秒或毫秒）或 timestamp、usage.prompt_tokens 和 usage.completion_tokens。只需写入这些元数据，无需保存回复正文。请勿同时向多个来源导入同一请求。
-- 只读取已写入磁盘的用量。首页总量包含所有来源，额度条仍仅代表 Codex。无本地日志、网页端、私有数据库或未知协议不能自动统计。若日志很大，刷新可能阻塞窗口。
-
-
-## Google Antigravity
-
-安装注册到 Windows 的 Python 3 后，TokenMeter 会自动查找 `~/.gemini/antigravity/conversations` 中的 SQLite 会话数据库。此读取器仅使用 Python 标准库。打开明细，搜索 `Antigravity` 或模型名称即可筛选。每 10 秒检查数据库和 WAL 文件的变化，无需关闭 Antigravity。
-
-按生成记录统计，同一次生成关联多个步骤时只计一次。输入包含普通输入、缓存写入和缓存读取，缓存列仅显示读取量。输出包含模型已计入的推理用量。优先使用调用时间，缺失时使用关联步骤时间。模型优先展示响应模型名。没有用量或无法确定时间的记录将被跳过。页面上的剩余额度仍仅适用于 Codex。
-
-读取器以只读方式访问 gen_metadata 和 steps 的元数据，生成元数据可能包含提示词，处理时跳过无关字段。内部格式可能随版本变化。旧版独立 .pb 文件暂不支持。构建后运行 `python test_antigravity.py` 可用模拟数据库验证追加写入、去重和缓存计数。
+- 只读取已写入磁盘的用量。首页总量包含已选来源，额度条仍仅代表 Codex。无本地日志、网页端、私有数据库或未知协议不能自动统计。若日志很大，刷新可能阻塞窗口。
