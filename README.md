@@ -40,3 +40,11 @@ DeepSeek API 接入方式：在 Python 程序中 from emit import record_deepsee
 - 通用 OpenAI 兼容格式读取 ~/.tokenmeter/responses/*.jsonl，每行需要 id、model、created（秒或毫秒）或 timestamp、usage.prompt_tokens 和 usage.completion_tokens。只需写入这些元数据，无需保存回复正文。请勿同时向多个来源导入同一请求。
 - 只读取已写入磁盘的用量。首页总量包含所有来源，额度条仍仅代表 Codex。无本地日志、网页端、私有数据库或未知协议不能自动统计。若日志很大，刷新可能阻塞窗口。
 
+
+## Google Antigravity
+
+安装注册到 Windows 的 Python 3 后，TokenMeter 会自动查找 `~/.gemini/antigravity/conversations` 中的 SQLite 会话数据库。此读取器仅使用 Python 标准库。打开明细，搜索 `Antigravity` 或模型名称即可筛选。每 10 秒检查数据库和 WAL 文件的变化，无需关闭 Antigravity。
+
+按生成记录统计，同一次生成关联多个步骤时只计一次。输入包含普通输入、缓存写入和缓存读取，缓存列仅显示读取量。输出包含模型已计入的推理用量。优先使用调用时间，缺失时使用关联步骤时间。模型优先展示响应模型名。没有用量或无法确定时间的记录将被跳过。页面上的剩余额度仍仅适用于 Codex。
+
+读取器以只读方式访问 gen_metadata 和 steps 的元数据，生成元数据可能包含提示词，处理时跳过无关字段。内部格式可能随版本变化。旧版独立 .pb 文件暂不支持。构建后运行 `python test_antigravity.py` 可用模拟数据库验证追加写入、去重和缓存计数。

@@ -86,7 +86,7 @@ class Widget:Window {
  foreach(var u in items.Skip(page*4).Take(4)){
  var bg=Tile(26,y,780,81,16,"White");
  Box(41,y+15,75,51,12,u.Agent=="Codex"?lilac:mint);
- var a=Txt(41,y+20,u.Agent=="DeepSeek Harness"?"DSH":u.Agent,12,true);a.Width=75;a.TextAlignment=TextAlignment.Center;a.TextTrimming=TextTrimming.CharacterEllipsis;a.ToolTip=u.Agent;
+ var a=Txt(41,y+20,u.Agent=="DeepSeek Harness"?"DSH":u.Agent,u.Agent=="Antigravity"?11:12,true);a.Width=75;a.TextAlignment=TextAlignment.Center;a.TextTrimming=TextTrimming.CharacterEllipsis;a.ToolTip=u.Agent;
  var date=Txt(41,y+40,u.Time.ToString("MM / dd"),11);date.Width=75;date.TextAlignment=TextAlignment.Center;date.ToolTip=u.When;
  var m=Txt(131,y+14,u.Model,15,true);m.Width=190;m.TextTrimming=TextTrimming.CharacterEllipsis;m.ToolTip=u.Model;
  Txt(131,y+40,u.Time.ToString("HH:mm:ss"),13).ToolTip=u.When;
@@ -182,11 +182,16 @@ class Widget:Window {
  }
  void Extra(List<Usage> all,HashSet<string> paths,ref int errors){
  var files=new List<string[]>();var stamps=new List<long>();var cache=new List<Entry>();
- string[,] sources={{".dsh/sessions","session*.jsonl.zstd","DeepSeek Harness"},{".dsh/sessions","session*.jsonl","DeepSeek Harness"},{".workbuddy/projects","*.jsonl","WorkBuddy"},{".gemini/tmp","session-*.json","Gemini CLI"},{".openclaw/agents","*.jsonl","OpenClaw"},{".cline/data/tasks","ui_messages.json","Cline"},{"AppData/Roaming/Code/User/globalStorage/saoudrizwan.claude-dev/tasks","ui_messages.json","Cline"},{"AppData/Roaming/Code/User/globalStorage/rooveterinaryinc.roo-cline/tasks","ui_messages.json","Roo Code"},{".tokenmeter/responses","*.jsonl","OpenAI Compatible"}};
+ string[,] sources={{".gemini/antigravity/conversations","*.db","Antigravity"},{".dsh/sessions","session*.jsonl.zstd","DeepSeek Harness"},{".dsh/sessions","session*.jsonl","DeepSeek Harness"},{".workbuddy/projects","*.jsonl","WorkBuddy"},{".gemini/tmp","session-*.json","Gemini CLI"},{".openclaw/agents","*.jsonl","OpenClaw"},{".cline/data/tasks","ui_messages.json","Cline"},{"AppData/Roaming/Code/User/globalStorage/saoudrizwan.claude-dev/tasks","ui_messages.json","Cline"},{"AppData/Roaming/Code/User/globalStorage/rooveterinaryinc.roo-cline/tasks","ui_messages.json","Roo Code"},{".tokenmeter/responses","*.jsonl","OpenAI Compatible"}};
  for(int k=0;k<sources.GetLength(0);k++){
  var root=Path.Combine(home,sources[k,0]);if(!Directory.Exists(root))continue;
  try{foreach(string path in Directory.EnumerateFiles(root,sources[k,1],SearchOption.AllDirectories)){
- paths.Add(path);long stamp=File.GetLastWriteTimeUtc(path).Ticks;Entry e;
+ paths.Add(path);long stamp=File.GetLastWriteTimeUtc(path).Ticks;
+ if(sources[k,2]=="Antigravity"){
+ var wal=new FileInfo(path+"-wal");
+ if(wal.Exists)stamp=unchecked((stamp*397L)^wal.LastWriteTimeUtc.Ticks^wal.Length);
+ }
+ Entry e;
  if(data.TryGetValue(path,out e)&&e.stamp==stamp){all.AddRange(e.rows);continue;}
  files.Add(new[]{path,sources[k,2]});stamps.Add(stamp);cache.Add(new Entry());
  }}catch{errors++;}}
@@ -254,8 +259,3 @@ class Widget:Window {
  var w=new Widget();if(args.Length>1)w.home=args[1];if(args.Length==1&&args[0].EndsWith(".stats")){w.UpdateStats();File.WriteAllLines(args[0],w.rows.GroupBy(x=>x.Agent).Select(g=>g.Key+" "+g.Count()+" "+g.Sum(v=>v.Total)).Concat(new[]{w.dot.ToolTip.ToString()}));return;}if(args.Length==3 && args[2]=="--refresh-test"){w.UpdateStats();File.WriteAllText(args[0],w.rows.Count.ToString());for(int j=0;j<100&&!File.Exists(args[0]+".ready");j++)System.Threading.Thread.Sleep(100);w.UpdateStats();w.UpdateStats();File.AppendAllText(args[0],"|"+w.rows.Count+"|"+w.rows.Sum(x=>x.Total)+"|"+w.rows.Sum(x=>x.Cached));return;}if(args.Length==3 && args[2]=="--test"){w.UpdateStats();File.WriteAllText(args[0],w.rows.Count+"|"+w.rows.Sum(x=>x.Total)+"|"+w.rows.Sum(x=>x.Cached)+"|"+w.q1.Text+"|"+w.rows.First().Model);return;}if(args.Length>0){w.UpdateStats();if(args[0].EndsWith("cards.png")){w.BuildSheet();w.panel=w.sheet;}int width=w.sheet==null?344:836,height=w.sheet==null?421:656;w.panel.Measure(new Size(width,height));w.panel.Arrange(new Rect(0,0,width,height));w.panel.UpdateLayout();var bmp=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(w.panel);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using(var file=File.Create(args[0]))png.Save(file);return;}
  new Application().Run(w);}}
 }
-
-
-
-
-
